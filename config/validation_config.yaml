@@ -1,0 +1,24 @@
+global:
+  log_level: INFO
+  results_retention_days: 90
+
+alerting:
+  slack_webhook_url: "${SLACK_WEBHOOK_URL}"
+  slack_channel: "#data-quality-alerts"
+  alert_on: ["failed", "error"]  # Don't alert on passed checks
+  
+database:
+  type: snowflake  # snowflake, postgres, bigquery
+  connection_env_var: "DATABASE_URL"
+
+defaults:
+  freshness:
+    max_delay_hours: 24
+    severity: warning
+  completeness:
+    max_null_pct: 5.0
+    severity: warning
+  anomaly:
+    lookback_days: 30
+    z_threshold: 3.0
+    severity: warning

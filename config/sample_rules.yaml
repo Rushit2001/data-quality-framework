@@ -1,0 +1,76 @@
+pipeline_name: "ecommerce-quality-checks"
+
+alerting:
+  slack_webhook_url: "${SLACK_WEBHOOK_URL}"  # Set via environment variable
+
+validations:
+  - table: "analytics.fct_orders"
+    validators:
+      - type: schema
+        severity: critical
+        rules:
+          - column: order_id
+            dtype: string
+            nullable: false
+          - column: customer_id
+            dtype: string
+            nullable: false
+          - column: amount
+            dtype: float
+            nullable: false
+          - column: order_date
+            dtype: date
+            nullable: false
+          - column: status
+            dtype: string
+            nullable: false
+
+      - type: freshness
+        column: created_at
+        max_delay_hours: 2
+        severity: critical
+
+      - type: completeness
+        severity: warning
+        rules:
+          - column: customer_id
+            max_null_pct: 0.0
+          - column: email
+            max_null_pct: 5.0
+          - column: amount
+            max_null_pct: 0.0
+          - column: product_id
+            max_null_pct: 1.0
+
+      - type: anomaly
+        metric: row_count
+        date_column: order_date
+        lookback_days: 30
+        z_threshold: 3.0
+        severity: warning
+
+  - table: "analytics.dim_customers"
+    validators:
+      - type: schema
+        severity: critical
+        rules:
+          - column: customer_id
+            dtype: string
+            nullable: false
+          - column: email
+            dtype: string
+
+      - type: completeness
+        severity: warning
+        rules:
+          - column: email
+            max_null_pct: 10.0
+          - column: customer_id
+            max_null_pct: 0.0
+
+  - table: "analytics.dim_products"
+    validators:
+      - type: freshness
+        column: product_created_at
+        max_delay_hours: 24
+        severity: warning
